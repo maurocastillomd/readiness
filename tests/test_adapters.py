@@ -47,3 +47,10 @@ def test_date_window_is_honored(tmp_path):
               "A01,D. Silva,RHP,2026-05-01,0.55,4.30,20.10\n", HEADER)
     rows = _adapter(p).fetch(date(2026, 6, 1), date(2026, 7, 7))
     assert {r.day for r in rows} == {date(2026, 7, 7)}
+
+
+def test_nan_cell_is_missing_not_a_reading(tmp_path):
+    # exports write NaN for "not measured"; as a number it would read as cleared
+    p = _wide(tmp_path, "A01,D. Silva,RHP,2026-07-07,0.49,NaN,19.27\n", HEADER)
+    rows = _adapter(p).fetch(date(2026, 6, 1), date(2026, 7, 7))
+    assert {r.metric for r in rows} == {"rsi_mod", "wellness_score"}

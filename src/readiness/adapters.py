@@ -14,6 +14,7 @@ repo.
 from __future__ import annotations
 
 import csv
+import math
 from datetime import date
 from pathlib import Path
 from typing import Protocol
@@ -84,10 +85,13 @@ class CSVAdapter:
                     cell = (row.get(src_col) or "").strip()
                     if cell == "":  # a missing metric that day is absent, not zero
                         continue
+                    value = float(cell)
+                    if not math.isfinite(value):  # exports write NaN for "not measured"
+                        continue
                     readings.append(Reading(
                         athlete_id=row[self.id_col].strip(),
                         name=row[self.name_col].strip(),
                         pos=row[self.pos_col].strip(),
-                        day=day, metric=metric, value=float(cell),
+                        day=day, metric=metric, value=value,
                         source=self.source))
         return readings

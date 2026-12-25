@@ -41,3 +41,11 @@ def test_flagged_notes_are_filled(monkeypatch):
     assert all(w.note for w in report.flagged)
     for w in report.flagged:            # names re-attached, aliases gone
         assert "Athlete " not in w.note
+
+
+def test_names_from_an_export_are_shown_as_text(monkeypatch):
+    monkeypatch.delenv("ANTHROPIC_API_KEY", raising=False)
+    rows = [r.model_copy(update={"name": "<b>Silva</b> & Co"}) if r.name == "D. Silva" else r
+            for r in _demo_readings()]
+    html = render_report_html(build_weekly_report(rows, END), generated=END)
+    assert "&lt;b&gt;Silva&lt;/b&gt; &amp; Co" in html and "<b>Silva" not in html

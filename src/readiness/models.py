@@ -77,7 +77,7 @@ class Reading(BaseModel):
     pos: str
     day: date
     metric: str
-    value: float
+    value: float = Field(allow_inf_nan=False)  # NaN would compare as "cleared"
     source: str = "synthetic"
 
 
@@ -96,6 +96,7 @@ class DomainAssessment(BaseModel):
     base: Baseline | None
     pct: float | None
     decline_z: float | None        # goodness scale: a decline is negative
+    converging: bool = False       # at or under the convergence line, before rounding
     consecutive_declines: int = 0
     reasons: list[str] = Field(default_factory=list)
 

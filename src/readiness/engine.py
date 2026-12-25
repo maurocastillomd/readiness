@@ -143,6 +143,7 @@ def assess_domain(spec: MetricSpec, points: list[tuple[date, float]],
     return DomainAssessment(domain=spec.domain, status=status, fresh=True,
                             today=round(today_val, 2), base=base,
                             pct=pct, decline_z=round(decline_z, 1),
+                            converging=decline_z <= CONVERGENCE_Z,
                             consecutive_declines=declines, reasons=reasons)
 
 
@@ -172,7 +173,7 @@ def load_context(readings: list[Reading], today: date) -> LoadContext:
         base = compute_baseline(prior)
         if base is not None:
             srpe_z = round(z_score(srpe_today, base), 1)
-            spike = srpe_z >= LOAD_SPIKE_Z
+            spike = z_score(srpe_today, base) >= LOAD_SPIKE_Z
 
     acwr = None
     if srpe:
@@ -215,7 +216,7 @@ def assess_athlete(readings: list[Reading],
         return None
 
     any_review = any(d.status is Status.REVIEW for d in domains)
-    converging = [d for d in assessable if d.decline_z <= CONVERGENCE_Z]
+    converging = [d for d in assessable if d.converging]
     if any_review or len(converging) >= 2:
         status = Status.REVIEW
     elif any(d.status is Status.MONITOR for d in domains):

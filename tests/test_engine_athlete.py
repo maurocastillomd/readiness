@@ -77,3 +77,11 @@ def test_squad_sorted_worst_first():
         + _read("hrv_lnrmssd", _stable(28, 4.0, 0.15), aid="A2", name="J. Okafor")
     squad = assess_squad(silva + calm, END)
     assert squad[0].name == "D. Silva" and squad[0].status is Status.REVIEW
+
+
+def test_two_domains_just_inside_the_line_stay_cleared():
+    # -1.16 displays as -1.2 but has not reached the line, so it must not converge
+    rs = _drop("rsi_mod", -1.16) + _drop("wellness_score", -1.16) \
+        + _read("hrv_lnrmssd", _stable(28, 4.0, 0.15))
+    a = assess_athlete(rs, END)
+    assert a.status is Status.CLEARED and a.drivers == []
