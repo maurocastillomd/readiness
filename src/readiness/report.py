@@ -10,6 +10,7 @@ engine did not compute, and no injury/prediction language.
 from __future__ import annotations
 
 from datetime import date, timedelta
+from html import escape
 
 from .anonymize import Roster
 from .models import AthleteWeek, Status, WeeklyReport
@@ -71,7 +72,7 @@ def _card(w: AthleteWeek) -> str:
     return f"""
     <article class="card card--{color}">
       <div class="card-head">
-        <div><h3>{w.name}</h3><span class="pos">{w.pos}</span></div>
+        <div><h3>{escape(w.name)}</h3><span class="pos">{escape(w.pos)}</span></div>
         <span class="pill pill--{color}">{_STATUS_LABEL[w.week_status]}</span>
       </div>
       <div class="chips">{chips}</div>
@@ -81,13 +82,13 @@ def _card(w: AthleteWeek) -> str:
         <div><b>{_pct(w.delta_z)}</b><span>Δ vs last week</span></div>
         <div class="spark-wrap {color}">{_sparkline(w)}</div>
       </div>
-      <p class="note">{w.note}</p>
+      <p class="note">{escape(w.note)}</p>
       <p class="ctx">Workload context: ACWR {acwr}{spike}. Context only — never a flag.</p>
     </article>"""
 
 
 def _watch_row(w: AthleteWeek) -> str:
-    return (f'<tr><td>{w.name}</td><td class="pos">{w.pos}</td>'
+    return (f'<tr><td>{escape(w.name)}</td><td class="pos">{escape(w.pos)}</td>'
             f'<td class="num">{w.week_mean_z:+.2f}</td>'
             f'<td class="num">{_pct(w.delta_z)}</td>'
             f'<td>cleared all week, trending down</td></tr>')
@@ -97,7 +98,7 @@ def _squad_row(w: AthleteWeek) -> str:
     color = _STATUS_COLOR[w.week_status]
     drivers = ", ".join(d.value for d in w.drivers) or "—"
     acwr = "—" if w.acwr_end is None else f"{w.acwr_end:.2f}"
-    return (f'<tr><td>{w.name}</td><td class="pos">{w.pos}</td>'
+    return (f'<tr><td>{escape(w.name)}</td><td class="pos">{escape(w.pos)}</td>'
             f'<td class="num">{w.days_tested}</td><td class="num">{w.days_flagged}</td>'
             f'<td class="num">{w.week_mean_z:+.2f}</td><td class="num">{_pct(w.delta_z)}</td>'
             f'<td>{drivers}</td><td class="num">{acwr}</td>'
@@ -114,9 +115,9 @@ def render_report_html(report: WeeklyReport, generated: date) -> str:
         rows = "".join(_watch_row(w) for w in watch)
         watch_block = f"""
       <section><h2>Watch list</h2>
-        <table class="watch"><thead><tr><th>Athlete</th><th>Pos</th>
+        <div class="scroll" tabindex="0" role="region" aria-label="Watch list"><table class="watch"><thead><tr><th>Athlete</th><th>Pos</th>
         <th class="num">Week z</th><th class="num">Δ</th><th>Why</th></tr></thead>
-        <tbody>{rows}</tbody></table></section>"""
+        <tbody>{rows}</tbody></table></div></section>"""
     squad = "".join(_squad_row(w) for w in report.athletes)
     return f"""<!doctype html><html lang="en"><head><meta charset="utf-8"/>
 <meta name="viewport" content="width=device-width, initial-scale=1"/>
@@ -133,14 +134,14 @@ def render_report_html(report: WeeklyReport, generated: date) -> str:
     <div class="accent"><b>{len(watch)}</b><span>to watch</span></div>
     <div class="ok"><b>{report.cleared_count}</b><span>within range</span></div>
   </section>
-  <section class="summary"><h2>This week</h2><p>{report.summary}</p></section>
+  <section class="summary"><h2>This week</h2><p>{escape(report.summary)}</p></section>
   <section><h2>Flagged</h2><div class="cards">{cards}</div></section>
   {watch_block}
   <section><h2>Full squad</h2>
-    <table class="squad"><thead><tr><th>Athlete</th><th>Pos</th>
+    <div class="scroll" tabindex="0" role="region" aria-label="Full squad"><table class="squad"><thead><tr><th>Athlete</th><th>Pos</th>
     <th class="num">Days</th><th class="num">Flagged</th><th class="num">Week z</th>
     <th class="num">Δ</th><th>Drivers</th><th class="num">ACWR</th><th>Status</th>
-    </tr></thead><tbody>{squad}</tbody></table></section>
+    </tr></thead><tbody>{squad}</tbody></table></div></section>
   <footer class="rpt-foot">
     <p>All athletes synthetic — concept demo. Every number computed by the
     deterministic engine. The AI never writes a number.</p>
@@ -196,9 +197,13 @@ table{width:100%;border-collapse:collapse;font-size:14px}
 th{font-family:var(--mono);font-size:10px;text-transform:uppercase;letter-spacing:.1em;
 color:var(--faint);text-align:left;padding:8px 10px;border-bottom:1px solid var(--line)}
 td{padding:9px 10px;border-bottom:1px solid var(--line)}.num{text-align:right;font-variant-numeric:tabular-nums}
+.scroll{overflow-x:auto}
+@media (max-width:640px){.wrap{padding:32px 18px 56px}h1{font-size:32px}
+.counts{grid-template-columns:1fr 1fr}.stats{grid-template-columns:repeat(3,1fr);gap:12px}
+.spark-wrap{grid-column:1/-1}.scroll table{white-space:nowrap}}
 .empty{color:var(--faint)}
 .rpt-foot{margin-top:48px;padding-top:16px;border-top:1px solid var(--line);
 color:var(--faint);font-size:12px}.rpt-foot p{margin:2px 0}
-@media print{body{background:#fff}.wrap{padding:0}.card,.counts>div{box-shadow:none}
+@media print{.scroll{overflow:visible}body{background:#fff}.wrap{padding:0}.card,.counts>div{box-shadow:none}
 .card,section{break-inside:avoid}@page{margin:14mm}}
 """
